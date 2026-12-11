@@ -36,7 +36,7 @@ test('category series includes all categories and numeric values',()=>{
 test('bulk deletion affects only selected visible and unlinked records',async()=>{
   const c=setup(),month={transactions:[{id:'a'},{id:'hidden'},{id:'generated',obligationId:'x'},{id:'source'}]};
   c.DATA.obligations=[{sourceId:'source',sourceYear:2026,sourceMonth:'nov'}];
-  c.document={addEventListener(){}};c.confirm=()=>true;c.getYearData=()=>({months:{nov:month}});
+  c.document={addEventListener(){}};c.confirmDeletion=async()=>true;c.getYearData=()=>({months:{nov:month}});
   c.persistPlanningChange=async change=>{change();return true;};
   vm.runInContext(read('pages/lancamentos.js'),c);c.renderLanc=()=>{};
   vm.runInContext("visibleLancIds=['a','generated','source'];selectedLancIds=new Set(['a','hidden','generated','source']);",c);

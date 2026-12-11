@@ -2,18 +2,16 @@
 // DASHBOARD
 // =====================================================================
 function renderDash(){
-  const mk=MK[DATA.currentMonth], txs=getYearData().months[mk].transactions, mName=MONTHS[DATA.currentMonth];
+  const {months}=getYearData();
+  const txs=months[MK[DATA.currentMonth]].transactions, mName=MONTHS[DATA.currentMonth];
   const h=new Date().getHours();
   const greet=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
   document.getElementById('greetH').innerHTML=`${greet}, <em>${CU.name}</em>! ${h<12?'☀️':h<18?'👋':'🌙'}`;
   document.getElementById('greetSub').textContent=`Resumo financeiro de ${mName}.`;
   document.getElementById('lancMes').textContent=mName;
-  const e=txs.filter(t=>t.tipo==='ENTRADA').reduce((s,t)=>s+t.valor,0);
-  const g=txs.filter(t=>t.tipo==='SAÍDA').reduce((s,t)=>s+t.valor,0);
-  const iv=txs.filter(t=>t.tipo==='INVESTIMENTOS').reduce((s,t)=>s+t.valor,0);
-  const re=txs.filter(t=>t.tipo==='RESGATE').reduce((s,t)=>s+t.valor,0);
-  const ant=getYearData().months[mk].resumo?.saldoAnterior||0;
-  const mes=e+re-g-iv, atual=ant+mes;
+  const {entradas:e,gastos:g,investimentos:iv,saldo:mes}=transactionTotals(txs);
+  const ant=openingBalanceForMonth(months,DATA.currentMonth);
+  const atual=ant+mes;
   const pill=document.getElementById('saldoAntPill');
   if(ant!==0){pill.style.display='inline-flex';document.getElementById('saldoAntVal').textContent=brl(Math.abs(ant));document.getElementById('saldoAntVal').style.color=ant>=0?'var(--green)':'var(--red)';}
   else pill.style.display='none';

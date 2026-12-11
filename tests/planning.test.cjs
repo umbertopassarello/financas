@@ -116,7 +116,7 @@ test('creating, editing and deleting investment transactions leave the manual ba
   const c=setup();
   const values={lTipo:'INVESTIMENTOS',lDesc:'Aporte',lValor:'100',lCat:'Investimentos',lMov:'Variável',lForma:'nao_informado',lBanco:'',lStatus:'pago',lData:'2026-11-08'};
   c.document={addEventListener(){},getElementById:id=>({value:values[id]})};
-  c.editingLancId=null;c.getYearData=()=>c.DATA.years[2026];c.closeModal=()=>{};c.confirm=()=>true;
+  c.editingLancId=null;c.getYearData=()=>c.DATA.years[2026];c.closeModal=()=>{};c.confirmDeletion=async()=>true;
   vm.runInContext(read('transactions.js'),c);
   vm.runInContext(read('pages/lancamentos.js'),c);c.renderLanc=()=>{};c.renderMonthBtns=()=>{};
   await c.salvarLanc();

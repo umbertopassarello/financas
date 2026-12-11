@@ -35,6 +35,12 @@ function transactionTotals(txs){
   const pagos=txs.filter(t=>t.tipo==='SAÍDA'&&paymentInfo(t).status==='pago').reduce((s,t)=>s+(Number(t.valor)||0),0);
   return {entradas,gastos,investimentos,resgates,pagos,pendentes:gastos-pagos,saldo:entradas+resgates-gastos-investimentos};
 }
+function openingBalanceForMonth(months,monthIndex){
+  const earlier=MK.slice(0,monthIndex);
+  const firstKey=earlier.find(key=>months[key])??MK[monthIndex];
+  const opening=Number(months[firstKey]?.resumo?.saldoAnterior)||0;
+  return earlier.reduce((balance,key)=>balance+transactionTotals(months[key]?.transactions||[]).saldo,opening);
+}
 function filterTransactions(txs,filters){
   const matches=(set,value)=>!set?.size||set.has(value);
   return txs.filter(t=>{

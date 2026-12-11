@@ -25,7 +25,7 @@ function updateLancSelection(){
 async function deleteSelectedLanc(){
   const month=getYearData().months[MK[DATA.currentMonth]];
   const ids=new Set(month.transactions.filter(t=>selectedLancIds.has(t.id)&&visibleLancIds.includes(t.id)&&canDeleteTransaction(t)).map(t=>t.id));
-  if(!ids.size||!confirm(`Excluir ${ids.size} lançamento(s) selecionado(s)? Esta ação não pode ser desfeita.`))return;
+  if(!ids.size||!await confirmDeletion(`Excluir ${ids.size} lançamento(s) selecionado(s)? Esta ação não pode ser desfeita.`))return;
   if(!await persistPlanningChange(()=>{month.transactions=month.transactions.filter(t=>!ids.has(t.id));}))return;
   selectedLancIds.clear();renderLanc();
 }
@@ -80,7 +80,8 @@ function summaryCards(total,previous,filtered){
   return cards.map(([label,value,color,note])=>'<div class="card"><div class="card-label">'+label+'</div><div class="card-val '+color+'">'+brl(value)+'</div><div class="card-sub">'+note+'</div></div>').join('');
 }
 function renderLanc(){
-  const month=getYearData().months[MK[DATA.currentMonth]];
+  const {months}=getYearData();
+  const month=months[MK[DATA.currentMonth]];
   const all=month.transactions;
   document.getElementById('lancMes').textContent=MONTHS[DATA.currentMonth];
   document.getElementById('lancResumoMes').textContent='· '+MONTHS[DATA.currentMonth];
@@ -95,7 +96,7 @@ function renderLanc(){
   document.getElementById('sortLancDirection').textContent=lancSort.direction==='asc'?'Crescente / A–Z ↑':'Decrescente / Z–A ↓';
   document.querySelectorAll('th[data-sort]').forEach(th=>th.setAttribute('aria-sort',th.dataset.sort===lancSort.key?(lancSort.direction==='asc'?'ascending':'descending'):'none'));
   const total=transactionTotals(txs);
-  document.getElementById('lancSummary').innerHTML=summaryCards(transactionTotals(all),Number(month.resumo?.saldoAnterior)||0,false);
+  document.getElementById('lancSummary').innerHTML=summaryCards(transactionTotals(all),openingBalanceForMonth(months,DATA.currentMonth),false);
   document.getElementById('lancFilteredSummary').innerHTML=summaryCards(total,0,true);
   document.getElementById('lancResultCount').textContent=txs.length+' de '+all.length+' lançamentos';
   document.getElementById('lancPaymentSummary').textContent='Gastos pagos: '+brl(total.pagos)+' · Gastos pendentes: '+brl(total.pendentes);
@@ -231,12 +232,13 @@ async function salvarLanc(){
   editingLancId=null;closeModal('moLanc');renderMonthBtns();renderLanc();
 }
 async function delLanc(id){
-  if(!confirm('Remover lançamento?'))return;
-  const mk=MK[DATA.currentMonth];
-  const t=getYearData().months[mk].transactions.find(x=>x.id===id);
-  if(t&&!canDeleteTransaction(t)){alert('Este lançamento está ligado a uma pendência. Remova ou estorne o vínculo na aba correspondente antes de excluir.');return;}
+  const month=getYearData().months[MK[DATA.currentMonth]];
+  const t=month.transactions.find(x=>x.id===id);
+  if(!t)return;
+  if(!canDeleteTransaction(t)){alert('Este lançamento está ligado a uma pendência. Remova ou estorne o vínculo na aba correspondente antes de excluir.');return;}
   if(t?.obligationId){alert('Estorne este registro no histórico da pendência correspondente para manter os valores consistentes.');return;}
-  if(!await persistPlanningChange(()=>{getYearData().months[mk].transactions=getYearData().months[mk].transactions.filter(x=>x.id!==id);}))return;
+  if(!await confirmDeletion(`Excluir o lançamento “${t.desc}”? Esta ação não pode ser desfeita.`))return;
+  if(!await persistPlanningChange(()=>{month.transactions=month.transactions.filter(x=>x.id!==id);}))return;
   renderLanc();
 }
 function openQuitarFatura(){

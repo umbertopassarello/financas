@@ -43,6 +43,21 @@ test('legacy payment inference does not modify existing records',()=>{
   assert.deepEqual(old,{banco:'nubank'});assert.deepEqual(paid,{banco:'pago'});
 });
 
+test('December uses the cumulative balance through November instead of its saved opening balance',()=>{
+  const c=setup();
+  c.MK=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const months={
+    jan:{resumo:{saldoAnterior:'-100'},transactions:[expense('jan',800,'nubank')]},
+    out:{transactions:[{tipo:'ENTRADA',valor:200},{tipo:'INVESTIMENTOS',valor:50}]},
+    nov:{transactions:[expense('nov',500,'nubank'),{tipo:'RESGATE',valor:30}]},
+    dez:{resumo:{saldoAnterior:-320.17},transactions:[{tipo:'ENTRADA',valor:1500}]},
+  };
+  assert.equal(c.openingBalanceForMonth(months,0),-100);
+  assert.equal(c.openingBalanceForMonth(months,11),-1220);
+  months.nov.transactions[0].valor=400;
+  assert.equal(c.openingBalanceForMonth(months,11),-1120);
+});
+
 test('bulk payment preserves cards, skips other methods and is idempotent',()=>{
   const c=setup();
   const txs=[{id:'legacy',tipo:'SAÍDA',banco:'nubank',valor:10},expense('paid',50,'nubank','pago'),expense('other',60,'inter'),{...expense('debit',20,'nubank'),formaPagamento:'debito'}, {...expense('income',30,'nubank'),tipo:'ENTRADA'}];

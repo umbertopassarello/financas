@@ -4,8 +4,22 @@ function setup(){
  const alerts=[],closed=[];
  const c=vm.createContext({DATA:{currentMonth:10,months:{nov:{transactions:[{id:'old',desc:'Compra',tipo:'SAÍDA',valor:10,banco:'nubank'}]}}},MK:Array(10).fill('').concat('nov'),editingLancId:'old',uuid:()=> 'new',document:{addEventListener(){},getElementById:id=>nodes[id],querySelectorAll:()=>[{value:'nubank'}]},confirm:()=>true,alert:m=>alerts.push(m),closeModal:id=>closed.push(id),saveData:async()=>false});
  for(const file of ['transactions.js','planning.js','pages/lancamentos.js'])vm.runInContext(fs.readFileSync('js/'+file,'utf8'),c);
- c.getYearData=()=>c.DATA;c.renderLanc=()=>{};c.renderMonthBtns=()=>{};return {c,nodes,alerts,closed};
+ c.getYearData=()=>c.DATA;c.renderLanc=()=>{};c.renderMonthBtns=()=>{};c.confirmDeletion=async()=>true;return {c,nodes,alerts,closed};
 }
+test('deletion saves only after explicit confirmation in the page dialog',async()=>{
+ const {c,nodes}=setup();
+ const dialog=Object.assign(new EventTarget(),{open:false,showModal(){this.open=true;},close(value){this.open=false;this.returnValue=value;this.dispatchEvent(new Event('close'));}});
+ nodes.confirmDialog=dialog;nodes.confirmMessage={};c.document.querySelectorAll=()=>[];
+ vm.runInContext(fs.readFileSync('js/modals.js','utf8'),c);
+ c.confirm=()=>{throw new Error('Unexpected browser confirmation');};
+ let writes=0;c.saveData=async()=>{writes++;return true;};
+ const canceled=c.delLanc('old');
+ assert.equal(dialog.open,true);assert.match(nodes.confirmMessage.textContent,/Compra/);assert.equal(writes,0);
+ dialog.close('cancel');await canceled;assert.equal(writes,0);
+ const approved=c.delLanc('old');assert.equal(writes,0);
+ dialog.close('delete');await approved;assert.equal(writes,1);
+ assert.equal(c.DATA.months.nov.transactions.length,0);
+});
 for(const action of ['create','edit','delete','pay'])test(action+' rolls back after failed save',async()=>{
  const {c,alerts,closed,nodes}=setup(),before=JSON.stringify(c.DATA);
  if(action==='create')c.editingLancId=null;
